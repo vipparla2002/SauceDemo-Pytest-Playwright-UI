@@ -1,0 +1,71 @@
+TC ID,Module,Test Scenario,Test Case,Severity,Priority,Preconditions,Test Steps,Test Data,Expected Result,Actual Result,Status
+Positive Test Cases,,,,,,,,,,,
+TC ID,Module,Test Scenario,Test Case,Severity,Priority,Preconditions,Test Steps,Test Data,Expected Result,Actual Result,Status
+POS-001,Login,Successful Login,Verify that a registered user can log in with valid credentials,Critical,High,"Application is accessible; User account exists; User is on Login page","1. Launch application.
+2. Verify Login page.
+3. Enter username standard_user.
+4. Enter password secret_sauce.
+5. Click Login.
+6. Verify Inventory page is displayed.","Username: standard_user
+Password: secret_sauce","User is successfully authenticated and redirected to the Inventory page. Product list is displayed without any error message.",,
+POS-002,Cart,Add Product to Cart,Verify that a user can add a product to the shopping cart,Critical,High,"User is logged in and on Inventory page","1. Locate Sauce Labs Backpack.
+2. Click Add to Cart.
+3. Verify button changes to Remove.
+4. Verify cart badge displays 1.
+5. Open Cart.
+6. Verify product is listed.","Product: Sauce Labs Backpack","Selected product is added successfully. Cart badge displays 1, and the product appears on the Cart page.",,
+POS-003,Checkout,Complete Order Successfully,Verify that a user can successfully complete checkout,Critical,High,"User is logged in and at least one product is in the cart","1. Open Cart.
+2. Click Checkout.
+3. Enter First Name: John.
+4. Enter Last Name: Doe.
+5. Enter Postal Code: 500001.
+6. Click Continue.
+7. Review order.
+8. Click Finish.","First Name: John
+Last Name: Doe
+Postal Code: 500001","Order is placed successfully, and the confirmation page displays 'Thank you for your order!'",,
+
+,,,,,,,,,,,
+
+Negative Test Cases,,,,,,,,,,,
+TC ID,Module,Test Scenario,Test Case,Severity,Priority,Preconditions,Test Steps,Test Data,Expected Result,Actual Result,Status
+NEG-001,Login,Invalid Login,Verify that login fails with an invalid username,Critical,High,"Application is on Login page","1. Enter username invalid_user.
+2. Enter password secret_sauce.
+3. Click Login.","Username: invalid_user
+Password: secret_sauce","Login fails. User remains on the Login page, and an error message for invalid credentials is displayed.",,
+NEG-002,Login,Empty Credentials,Verify validation when login is attempted without entering credentials,Critical,High,"Application is on Login page","1. Leave Username blank.
+2. Leave Password blank.
+3. Click Login.","Username: Blank
+Password: Blank","Login is prevented, and the validation message 'Username is required' is displayed.",,
+NEG-003,Checkout,Mandatory Field Validation,Verify that checkout cannot proceed when First Name is blank,High,High,"User is logged in; Product exists in cart; Checkout Information page is open","1. Leave First Name blank.
+2. Enter Last Name: Doe.
+3. Enter Postal Code: 500001.
+4. Click Continue.","First Name: Blank
+Last Name: Doe
+Postal Code: 500001","Checkout does not proceed. Validation message indicating 'First Name is required' is displayed.",,
+
+,,,,,,,,,,,
+
+End-to-End Test Case,,,,,,,,,,,
+TC ID,Module,Test Scenario,Test Case,Severity,Priority,Preconditions,Test Steps,Test Data,Expected Result,Actual Result,Status
+E2E-001,Complete Purchase Flow,Verify the complete purchase journey,Verify that a customer can successfully purchase a product from login to logout,Critical,High,"Application is accessible; Valid user account exists; User starts from Login page","1. Launch application.
+2. Login using standard_user / secret_sauce.
+3. Verify Inventory page.
+4. Add Sauce Labs Backpack to cart.
+5. Verify cart badge displays 1.
+6. Open Cart and verify product.
+7. Click Checkout.
+8. Enter First Name: John.
+9. Enter Last Name: Doe.
+10. Enter Postal Code: 500001.
+11. Click Continue.
+12. Verify Checkout Overview page.
+13. Click Finish.
+14. Verify 'Thank you for your order!' message.
+15. Logout from the application.
+16. Verify Login page is displayed.","Username: standard_user
+Password: secret_sauce
+Product: Sauce Labs Backpack
+First Name: John
+Last Name: Doe
+Postal Code: 500001","User successfully logs in, purchases the selected product, receives an order confirmation, and logs out successfully.",,
