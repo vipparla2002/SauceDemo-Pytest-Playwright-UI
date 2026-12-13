@@ -1,290 +1,91 @@
-# SauceDemo UI Automation Framework
+# SauceDemo UI tests: Playwright + pytest
 
-## Overview
+[![Playwright tests](https://github.com/vipparla2002/SauceDemo-Pytest-Playwright-UI/actions/workflows/playwright.yml/badge.svg)](https://github.com/vipparla2002/SauceDemo-Pytest-Playwright-UI/actions/workflows/playwright.yml)
 
-This project is a UI Automation Framework developed for the SauceDemo e-commerce website using **Playwright**, **Python**, and **Pytest**. The framework follows the **Page Object Model (POM)** design pattern to provide a scalable, maintainable, and reusable automation solution.
+**TL;DR:** A small, runnable UI test suite for the [saucedemo.com](https://www.saucedemo.com) demo shop, written in Python with Playwright and pytest. It runs on Chromium, Firefox and WebKit on every push. When a test fails, the HTML report, a screenshot and a Playwright trace are kept as build artifacts.
 
-The automation suite covers positive, negative, and end-to-end user scenarios, with support for HTML reporting, automatic screenshots on test failures, and GitHub Actions for continuous integration.
+## What it shows
 
----
+- **Playwright's own patterns:** role and test-id locators (`get_by_role`, `get_by_test_id`) and web-first `expect(...)` assertions. Nothing waits on a fixed sleep.
+- **pytest-playwright used as intended:** its `page` fixture, `base_url` in `pytest.ini`, and `--browser`, `--screenshot` and `--tracing` instead of hand-rolled browser setup.
+- **Data-driven tests:** `@pytest.mark.parametrize` covers every saucedemo account, every login failure and every mandatory checkout field.
+- **Page objects that return page objects**, so a flow reads like the user journey: `login(...).add_to_cart(...).open_cart().checkout()`.
+- **A documented known defect:** `problem_user` cannot type a last name. That test is a strict `xfail`, so the build goes red if the behaviour ever changes.
+- **Cross-browser CI:** a GitHub Actions matrix over three browsers, with HTML reports uploaded for every run.
 
-# Technology Stack
+## Coverage
 
-* **Programming Language:** Python 3.x
-* **Automation Framework:** Playwright
-* **Test Framework:** Pytest
-* **Design Pattern:** Page Object Model (POM)
-* **Reporting:** Pytest HTML Report
-* **Version Control:** Git & GitHub
-* **CI/CD:** GitHub Actions
+The manual cases in [`test-cases/UItestCases.csv`](test-cases/UItestCases.csv) map to these tests:
 
----
+| Manual case | Test |
+|---|---|
+| POS-001 Successful login | `test_login.py::test_valid_user_reaches_inventory` (all 5 accounts that can log in) |
+| POS-002 Add product to cart | `test_cart.py::test_add_product_to_cart` |
+| POS-003 Complete order | `test_checkout.py::test_complete_purchase_and_logout` |
+| NEG-001 Invalid login | `test_login.py::test_login_is_rejected[unknown-user]` |
+| NEG-002 Empty credentials | `test_login.py::test_login_is_rejected[empty-credentials]` |
+| NEG-003 First name required | `test_checkout.py::test_checkout_requires_customer_details[missing-first-name]` |
+| E2E-001 Purchase, then log out | `test_checkout.py::test_complete_purchase_and_logout` |
 
-# Framework Choice
+Extra tests cover a wrong password, an empty username or password, the locked-out user, opening the inventory without logging in, removing items, a cart with several items, and each remaining checkout field. That is 22 tests per browser.
 
-## Why Playwright?
+## Run it locally
 
-Playwright was selected because it offers:
+```bash
+git clone https://github.com/vipparla2002/SauceDemo-Pytest-Playwright-UI.git
+cd SauceDemo-Pytest-Playwright-UI
 
-* Fast and reliable browser automation
-* Built-in auto-waiting for UI elements
-* Cross-browser support (Chromium, Firefox, and WebKit)
-* Excellent integration with Python and Pytest
-* Stable execution with reduced flaky tests
+python -m venv .venv
+# Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+python -m playwright install chromium firefox webkit
+```
 
-## Why Page Object Model (POM)?
+```bash
+pytest                                  # all tests, Chromium, headless
+pytest --browser firefox                # another browser
+pytest --browser webkit --headed        # watch it run
+pytest -m smoke                         # critical path only
+pytest -k checkout                      # tests matching a name
+pytest --browser chromium --browser firefox --browser webkit   # all three
+```
 
-The framework follows the Page Object Model design pattern to:
+Open `reports/report.html` for the results. When a test fails, its screenshot is embedded in the report, and `test-results/` holds the PNG and a `trace.zip`. Open the trace with `python -m playwright show-trace <path>/trace.zip`.
 
-* Separate page logic from test logic
-* Improve code readability
-* Promote code reusability
-* Simplify maintenance when UI changes
-* Reduce duplication across test scripts
+![pytest-html report](docs/report.png)
 
----
-
-# Project Structure
+## Project layout
 
 ```text
-saucedemo-playwright-framework/
-│
-├── .github/
-│   └── workflows/
-│       └── playwright.yml
-│
-├── pages/
-│   ├── __init__.py
-│   ├── base_page.py
+.
+├── .github/workflows/playwright.yml   # CI: browser matrix, report and trace artifacts
+├── pages/                             # page objects
+│   ├── base_page.py                   # header, cart link, menu and logout shared by every page
 │   ├── login_page.py
 │   ├── inventory_page.py
 │   ├── cart_page.py
-│   └── checkout_page.py
-│
-├── reports/
-│
-├── screenshots/
-│
-├── test-cases/
-│   └── SauceDemo_Manual_Test_Cases.csv
-│
+│   └── checkout_page.py               # information, overview and complete steps
 ├── tests/
-│   ├── __init__.py
-│   ├── conftest.py
-│   ├── test_browser.py
-│   ├── test_login_positive.py
-│   ├── test_login_negative.py
+│   ├── conftest.py                    # data-test id attribute, login fixtures, screenshot in report
+│   ├── test_login.py
 │   ├── test_cart.py
-│   ├── test_checkout_negative.py
-│   └── test_e2e_purchase.py
-│
-├── utils/
-│   ├── __init__.py
-│   └── config.py
-│
-├── .gitignore
-├── pytest.ini
-├── README.md
+│   └── test_checkout.py
+├── test-cases/UItestCases.csv         # manual test cases the automation is based on
+├── utils/config.py                    # demo accounts and test data
+├── docs/report.png
+├── pytest.ini                         # base_url, markers, report, screenshot and trace options
 └── requirements.txt
 ```
 
----
+## Design notes
 
-# Test Coverage
+- **Locators.** saucedemo marks its elements with `data-test`, so `conftest.py` sets that as Playwright's test-id attribute. Tests use `get_by_test_id("checkout")` instead of CSS strings, and `get_by_role` where the accessible name is the clearest handle (the menu button, the add and remove buttons inside a product card).
+- **Waiting.** All waiting is done by Playwright's auto-wait and `expect` retries. The one slow account, `performance_glitch_user`, gets a longer `expect` timeout in its own test instead of a sleep.
+- **Isolation.** Every test gets a fresh browser context from pytest-playwright, so no test depends on another's cart or session.
+- **Credentials.** The accounts in `utils/config.py` are the public demo accounts shown on saucedemo's login page. A real project would read them from environment variables or a secrets store.
 
-## Positive Test Cases
+## Next steps
 
-* Successful user login
-* Add product to cart
-* Complete checkout successfully
-
-## Negative Test Cases
-
-* Login with invalid credentials
-* Login with empty credentials
-* Checkout with missing mandatory fields
-
-## End-to-End Test
-
-* Complete purchase flow from login to successful order confirmation
-
----
-
-# Features
-
-* Page Object Model (POM)
-* Reusable page classes
-* Shared browser fixture using Pytest
-* Configuration management through `config.py`
-* Automatic screenshots on test failure
-* HTML execution reports
-* GitHub Actions workflow
-* Clean and scalable project structure
-
----
-
-# Manual Test Cases
-
-The manual test cases used for automation are available in the `test-cases/` directory.
-
-They include:
-
-* Positive scenarios
-* Negative scenarios
-* End-to-end purchase scenario
-
-These manual scenarios served as the basis for the automated test suite.
-
----
-
-# Installation
-
-## 1. Clone the Repository
-
-```bash
-git clone https://github.com/<your-github-username>/saucedemo-playwright-framework.git
-cd saucedemo-playwright-framework
-```
-
-## 2. Create a Virtual Environment
-
-### Windows
-
-```bash
-python -m venv venv
-venv\Scripts\activate
-```
-
-### macOS/Linux
-
-```bash
-python3 -m venv venv
-source venv/bin/activate
-```
-
-## 3. Install Dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-## 4. Install Playwright Browsers
-
-```bash
-playwright install
-```
-
----
-
-# Running the Test Suite
-
-Execute all automated tests:
-
-```bash
-pytest
-```
-
-Run a specific test file:
-
-```bash
-pytest tests/test_login_positive.py
-```
-
-Run tests with verbose output:
-
-```bash
-pytest -v
-```
-
----
-
-# Reports
-
-After execution, an HTML report is generated inside the `reports/` directory.
-
-The report contains:
-
-* Total tests executed
-* Passed and failed tests
-* Execution duration
-* Failure details
-* Stack traces
-
----
-
-# Screenshots
-
-Whenever a test fails, the framework automatically captures a screenshot and stores it in the `screenshots/` directory.
-
-These screenshots help with debugging and failure analysis.
-
----
-
-# GitHub Actions
-
-The repository includes a GitHub Actions workflow located at:
-
-```text
-.github/workflows/playwright.yml
-```
-
-On every push (or pull request), GitHub Actions automatically:
-
-* Checks out the repository
-* Sets up Python
-* Installs project dependencies
-* Installs Playwright browsers
-* Executes the automation suite
-
----
-
-# Configuration
-
-Application configuration is maintained in:
-
-```text
-utils/config.py
-```
-
-This file stores reusable configuration values such as:
-
-* Application URL
-* Valid test credentials
-* Invalid test credentials
-* Test constants
-
-Keeping configuration separate from test logic improves maintainability.
-
----
-
-# Extension Plan
-
-The framework has been designed for future enhancements, including:
-
-* Parallel test execution using `pytest-xdist`
-* Cross-browser execution (Chromium, Firefox, and WebKit)
-* External test data (JSON/CSV/Excel)
-* Allure reporting integration
-* Logging and execution tracking
-* Environment-based configuration (Development, QA, Production)
-* Docker-based execution
-* Integration with Jenkins or Azure DevOps pipelines
-
----
-
-# Future Improvements
-
-Potential future enhancements include:
-
-* Data-driven testing
-* API and UI integration testing
-* Visual regression testing
-* Retry mechanism for flaky tests
-* Advanced reporting dashboards
-* Cloud execution using BrowserStack or LambdaTest
-
----
-
-# Author
-
-Developed as a scalable UI Automation Framework using **Playwright**, **Python**, **Pytest**, and the **Page Object Model (POM)** to demonstrate maintainable automation practices for web application testing.
+- Run in parallel with `pytest-xdist`.
+- Add API-level setup (e.g. seeding the cart via storage state) to shorten the UI flows.
+- Add visual checks for `visual_user`.

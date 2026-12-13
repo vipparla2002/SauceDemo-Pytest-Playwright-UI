@@ -1,49 +1,43 @@
-import os
-from datetime import datetime
+import base64
 
 import pytest
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Page
+
+from pages.inventory_page import InventoryPage
+from pages.login_page import LoginPage
+from utils.config import PASSWORD, STANDARD_USER
 
 
-@pytest.fixture(scope="function")
-def page():
-
-    with sync_playwright() as p:
-
-        browser = p.chromium.launch(
-            headless=os.getenv("CI", "").lower() == "true"
-        )
-
-        context = browser.new_context()
-
-        page = context.new_page()
-
-        yield page
-
-        context.close()
-        browser.close()
+@pytest.fixture(scope="session", autouse=True)
+def use_data_test_attribute(playwright):
+    """saucedemo marks elements with data-test, not data-testid."""
+    playwright.selectors.set_test_id_attribute("data-test")
 
 
-# ---------- Screenshot on Failure ----------
+@pytest.fixture
+def login_page(page: Page) -> LoginPage:
+    return LoginPage(page).goto()
+
+
+@pytest.fixture
+def inventory_page(login_page: LoginPage) -> InventoryPage:
+    return login_page.login(STANDARD_USER, PASSWORD)
+
 
 @pytest.hookimpl(hookwrapper=True)
 def pytest_runtest_makereport(item, call):
-
+    """Embed a screenshot of the failing page in the pytest-html report."""
     outcome = yield
     report = outcome.get_result()
+    if report.when != "call" or not report.failed:
+        return
+    page = item.funcargs.get("page")
+    html = item.config.pluginmanager.getplugin("html")
+    if page is None or html is None or page.is_closed():
+        return
+    png = base64.b64encode(page.screenshot(full_page=True)).decode()
+    report.extras = getattr(report, "extras", []) + [html.extras.png(png, "Screenshot at failure")]
 
-    if report.when == "call" and report.failed:
 
-        page = item.funcargs.get("page")
-
-        if page:
-
-            os.makedirs("screenshots", exist_ok=True)
-
-            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-
-            file_name = f"screenshots/{item.name}_{timestamp}.png"
-
-            page.screenshot(path=file_name, full_page=True)
-
-            print(f"\nScreenshot saved: {file_name}")
+def pytest_html_report_title(report):
+    report.title = "SauceDemo UI tests (Playwright + pytest)"

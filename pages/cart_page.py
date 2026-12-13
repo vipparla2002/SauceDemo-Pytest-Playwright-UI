@@ -1,9 +1,16 @@
-class CartPage:
+from pages.base_page import BasePage
 
-    CHECKOUT_BTN = "#checkout"
+
+class CartPage(BasePage):
+    path = "/cart.html"
 
     def __init__(self, page):
-        self.page = page
+        super().__init__(page)
+        self.items = page.get_by_test_id("inventory-item")
+        self.checkout_button = page.get_by_test_id("checkout")
 
-    def proceed_to_checkout(self):
-        self.page.click(self.CHECKOUT_BTN)
+    def checkout(self):
+        from pages.checkout_page import CheckoutPage
+
+        self.checkout_button.click()
+        return CheckoutPage(self.page)
