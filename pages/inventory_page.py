@@ -1,17 +1,20 @@
-class InventoryPage:
+from pages.base_page import BasePage
 
-    ADD_BACKPACK = "#add-to-cart-sauce-labs-backpack"
-    CART_ICON = ".shopping_cart_link"
-    TITLE = ".title"
+
+class InventoryPage(BasePage):
+    path = "/inventory.html"
 
     def __init__(self, page):
-        self.page = page
+        super().__init__(page)
+        self.items = page.get_by_test_id("inventory-item")
 
-    def add_backpack_to_cart(self):
-        self.page.click(self.ADD_BACKPACK)
+    def item(self, name: str):
+        return self.items.filter(has_text=name)
 
-    def open_cart(self):
-        self.page.click(self.CART_ICON)
+    def add_to_cart(self, name: str):
+        self.item(name).get_by_role("button", name="Add to cart").click()
+        return self
 
-    def get_title(self):
-        return self.page.text_content(self.TITLE)
+    def remove_from_cart(self, name: str):
+        self.item(name).get_by_role("button", name="Remove").click()
+        return self

@@ -1,21 +1,20 @@
 from pages.base_page import BasePage
-from utils.config import BASE_URL
 
 
 class LoginPage(BasePage):
+    path = "/"
 
-    USERNAME = "#user-name"
-    PASSWORD = "#password"
-    LOGIN_BTN = "#login-button"
-    ERROR_MSG = "[data-test='error']"
+    def __init__(self, page):
+        super().__init__(page)
+        self.username = page.get_by_test_id("username")
+        self.password = page.get_by_test_id("password")
+        self.login_button = page.get_by_test_id("login-button")
+        self.error = page.get_by_test_id("error")
 
-    def open(self):
-        self.navigate(BASE_URL)
+    def login(self, username: str, password: str):
+        from pages.inventory_page import InventoryPage
 
-    def login(self, username, password):
-        self.fill(self.USERNAME, username)
-        self.fill(self.PASSWORD, password)
-        self.click(self.LOGIN_BTN)
-
-    def get_error_message(self):
-        return self.get_text(self.ERROR_MSG)
+        self.username.fill(username)
+        self.password.fill(password)
+        self.login_button.click()
+        return InventoryPage(self.page)
