@@ -2,7 +2,7 @@
 
 [![Playwright tests](https://github.com/vipparla2002/SauceDemo-Pytest-Playwright-UI/actions/workflows/playwright.yml/badge.svg)](https://github.com/vipparla2002/SauceDemo-Pytest-Playwright-UI/actions/workflows/playwright.yml)
 
-**TL;DR:** A small, runnable UI test suite for the [saucedemo.com](https://www.saucedemo.com) demo shop, written in Python with Playwright and pytest. It runs on Chromium, Firefox and WebKit on every pull request, and on demand. When a test fails, the HTML report, a screenshot and a Playwright trace are kept as build artifacts.
+**TL;DR:** A small, runnable UI test suite for the [saucedemo.com](https://www.saucedemo.com) demo shop, written in Python with Playwright and pytest. It runs on Chromium, Firefox and WebKit whenever CI is started by hand (Actions → Playwright tests → Run workflow). When a test fails, the HTML report, a screenshot and a Playwright trace are kept as build artifacts.
 
 ## What it shows
 
@@ -11,7 +11,7 @@
 - **Data-driven tests:** `@pytest.mark.parametrize` covers every saucedemo account, every login failure and every mandatory checkout field.
 - **Page objects that return page objects**, so a flow reads like the user journey: `login(...).add_to_cart(...).open_cart().checkout()`.
 - **A documented known defect:** `problem_user` cannot type a last name. That test is a strict `xfail`, so the build goes red if the behaviour ever changes.
-- **Cross-browser CI:** a GitHub Actions matrix over three browsers that runs on every pull request (and on demand), with HTML reports uploaded for every run.
+- **Cross-browser CI:** a GitHub Actions matrix over three browsers, started by hand, with HTML reports uploaded for every run.
 
 ## Coverage
 
